@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Separator } from "@/components/ui/separator"
-import { Download, Shield, Lock, Eye, Upload, CheckCircle, Maximize2, X, Printer } from "lucide-react"
+import { Download, Shield, Lock, Eye, Upload, CheckCircle, Maximize2, X, Printer, Info } from "lucide-react"
 
 interface TicketData {
   zona: string
@@ -20,40 +20,6 @@ interface TicketData {
   numeroOrden: string
   qrImage: string | null
 }
-
-type DPIOption = {
-  value: number
-  label: string
-  description: string
-  width: string
-  height: string
-  recommended?: boolean
-}
-
-const dpiOptions: DPIOption[] = [
-  {
-    value: 72,
-    label: "72 DPI",
-    description: "Pantalla/Web",
-    width: '16.67"',
-    height: '5.56"',
-  },
-  {
-    value: 150,
-    label: "150 DPI",
-    description: "Impresión estándar",
-    width: '8.00"',
-    height: '2.67"',
-    recommended: true,
-  },
-  {
-    value: 300,
-    label: "300 DPI",
-    description: "Alta calidad",
-    width: '4.00"',
-    height: '1.33"',
-  },
-]
 
 export default function AdoTicketGenerator() {
   const [ticketData, setTicketData] = useState<TicketData>({
@@ -68,9 +34,8 @@ export default function AdoTicketGenerator() {
   const [isGenerating, setIsGenerating] = useState(false)
   const [showSecurityInfo, setShowSecurityInfo] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
-  const [selectedDPI, setSelectedDPI] = useState<number>(150)
+  const [generatedCanvas, setGeneratedCanvas] = useState<HTMLCanvasElement | null>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const fullscreenCanvasRef = useRef<HTMLCanvasElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const handleInputChange = (field: keyof TicketData, value: string) => {
@@ -157,133 +122,131 @@ export default function AdoTicketGenerator() {
     return currentY
   }
 
-  const generateTicketOnCanvas = useCallback(
-    async (canvas: HTMLCanvasElement) => {
-      const ctx = canvas.getContext("2d")
+  const generateTicketCanvas = useCallback(async () => {
+    if (!canvasRef.current) return null
 
-      if (!ctx) {
-        console.error("Could not get canvas context")
-        return
+    const canvas = canvasRef.current
+    const ctx = canvas.getContext("2d")
+
+    if (!ctx) {
+      console.error("Could not get canvas context")
+      return null
+    }
+
+    // Use original template dimensions: 1200x400 pixels
+    const canvasWidth = 1200
+    const canvasHeight = 400
+
+    // Set canvas size to match template
+    canvas.width = canvasWidth
+    canvas.height = canvasHeight
+
+    try {
+      // Load template image
+      const templateImg = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const img = new Image()
+        img.crossOrigin = "anonymous"
+        img.onload = () => resolve(img)
+        img.onerror = (error) => reject(new Error("Failed to load template image"))
+        img.src = "/template.jpg"
+      })
+
+      // Draw template
+      ctx.drawImage(templateImg, 0, 0, canvas.width, canvas.height)
+
+      // Set font styles for ticket data
+      ctx.fillStyle = "#FFFFFF"
+      ctx.strokeStyle = "#000000"
+      ctx.lineWidth = 2
+      ctx.font = "bold 16px Arial"
+      ctx.textAlign = "center"
+
+      // Define field positions and widths for proper spacing (original coordinates)
+      const fieldWidth = 70 // Maximum width for each field
+      const lineHeight = 16
+      const startY = 60
+
+      // Field positions (original coordinates)
+      const zonaX = 935
+      const sectorX = 1010
+      const filaX = 1070
+      const asientoX = 1140
+
+      // Draw each field with wrapping
+      const currentY = startY
+
+      // Draw ZONA field
+      if (ticketData.zona) {
+        drawWrappedText(ctx, ticketData.zona, zonaX, currentY, fieldWidth, lineHeight)
       }
 
-      // Use original template dimensions: 1200x400 pixels
-      const canvasWidth = 1200
-      const canvasHeight = 400
+      // Draw SECTOR field
+      if (ticketData.sector) {
+        drawWrappedText(ctx, ticketData.sector, sectorX, currentY, fieldWidth, lineHeight)
+      }
 
-      // Set canvas size to match template
-      canvas.width = canvasWidth
-      canvas.height = canvasHeight
+      // Draw FILA field
+      if (ticketData.fila) {
+        drawWrappedText(ctx, ticketData.fila, filaX, currentY, fieldWidth, lineHeight)
+      }
 
-      try {
-        // Load template image
-        const templateImg = await new Promise<HTMLImageElement>((resolve, reject) => {
-          const img = new Image()
-          img.crossOrigin = "anonymous"
-          img.onload = () => resolve(img)
-          img.onerror = (error) => reject(new Error("Failed to load template image"))
-          img.src = "/template.jpg"
-        })
+      // Draw ASIENTO field
+      if (ticketData.asiento) {
+        drawWrappedText(ctx, ticketData.asiento, asientoX, currentY, fieldWidth, lineHeight)
+      }
 
-        // Draw template scaled to fit print dimensions
-        ctx.drawImage(templateImg, 0, 0, canvas.width, canvas.height)
-
-        // Set font styles for ticket data
-        ctx.fillStyle = "#FFFFFF"
-        ctx.strokeStyle = "#000000"
-        ctx.lineWidth = 2
+      // Draw order number with wrapping (positioned lower)
+      if (ticketData.numeroOrden) {
         ctx.font = "bold 16px Arial"
-        ctx.textAlign = "center"
+        const orderY = startY + 34
+        const orderX = 1100 // Centered in the right section
+        const orderWidth = 150 // Wider area for order number
 
-        // Define field positions and widths for proper spacing (original coordinates)
-        const fieldWidth = 70 // Maximum width for each field
-        const lineHeight = 16
-        const startY = 60
-
-        // Field positions (original coordinates)
-        const zonaX = 935
-        const sectorX = 1010
-        const filaX = 1070
-        const asientoX = 1140
-
-        // Draw each field with wrapping
-        const currentY = startY
-
-        // Draw ZONA field
-        if (ticketData.zona) {
-          drawWrappedText(ctx, ticketData.zona, zonaX, currentY, fieldWidth, lineHeight)
-        }
-
-        // Draw SECTOR field
-        if (ticketData.sector) {
-          drawWrappedText(ctx, ticketData.sector, sectorX, currentY, fieldWidth, lineHeight)
-        }
-
-        // Draw FILA field
-        if (ticketData.fila) {
-          drawWrappedText(ctx, ticketData.fila, filaX, currentY, fieldWidth, lineHeight)
-        }
-
-        // Draw ASIENTO field
-        if (ticketData.asiento) {
-          drawWrappedText(ctx, ticketData.asiento, asientoX, currentY, fieldWidth, lineHeight)
-        }
-
-        // Draw order number with wrapping (positioned lower)
-        if (ticketData.numeroOrden) {
-          ctx.font = "bold 16px Arial"
-          const orderY = startY + 34
-          const orderX = 1100 // Centered in the right section
-          const orderWidth = 150 // Wider area for order number
-
-          drawWrappedText(ctx, ticketData.numeroOrden, orderX, orderY, orderWidth, lineHeight)
-        }
-
-        // Draw QR code if provided (now optional)
-        if (ticketData.qrImage) {
-          try {
-            const qrImg = await new Promise<HTMLImageElement>((resolve, reject) => {
-              const img = new Image()
-              img.crossOrigin = "anonymous"
-              img.onload = () => resolve(img)
-              img.onerror = (error) => reject(new Error("Failed to load QR image"))
-              img.src = ticketData.qrImage!
-            })
-
-            // Fixed QR size and position (original coordinates)
-            const qrSize = 236
-            const qrX = 922
-            const qrY = startY + 78
-
-            // Clear the original QR area with white background
-            ctx.fillStyle = "#FFFFFF"
-            ctx.fillRect(qrX, qrY, qrSize, qrSize)
-
-            // Draw the QR code at fixed size, ignoring original image dimensions
-            ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize)
-          } catch (qrError) {
-            console.error("Error loading QR image:", qrError)
-            // Continue without QR if it fails to load
-          }
-        }
-      } catch (error) {
-        console.error("Error generating ticket:", error)
-        throw error
+        drawWrappedText(ctx, ticketData.numeroOrden, orderX, orderY, orderWidth, lineHeight)
       }
-    },
-    [ticketData],
-  )
+
+      // Draw QR code if provided (now optional)
+      if (ticketData.qrImage) {
+        try {
+          const qrImg = await new Promise<HTMLImageElement>((resolve, reject) => {
+            const img = new Image()
+            img.crossOrigin = "anonymous"
+            img.onload = () => resolve(img)
+            img.onerror = (error) => reject(new Error("Failed to load QR image"))
+            img.src = ticketData.qrImage!
+          })
+
+          // Fixed QR size and position (original coordinates)
+          const qrSize = 236
+          const qrX = 922
+          const qrY = startY + 78
+
+          // Clear the original QR area with white background
+          ctx.fillStyle = "#FFFFFF"
+          ctx.fillRect(qrX, qrY, qrSize, qrSize)
+
+          // Draw the QR code at fixed size, ignoring original image dimensions
+          ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize)
+        } catch (qrError) {
+          console.error("Error loading QR image:", qrError)
+          // Continue without QR if it fails to load
+        }
+      }
+
+      return canvas
+    } catch (error) {
+      console.error("Error generating ticket:", error)
+      throw error
+    }
+  }, [ticketData])
 
   const generateTicket = useCallback(async () => {
-    if (!canvasRef.current) return
-
     setIsGenerating(true)
 
     try {
-      await generateTicketOnCanvas(canvasRef.current)
-
-      // Also update fullscreen canvas if it exists
-      if (fullscreenCanvasRef.current) {
-        await generateTicketOnCanvas(fullscreenCanvasRef.current)
+      const canvas = await generateTicketCanvas()
+      if (canvas) {
+        setGeneratedCanvas(canvas)
       }
     } catch (error) {
       console.error("Error generating ticket:", error)
@@ -291,42 +254,140 @@ export default function AdoTicketGenerator() {
     } finally {
       setIsGenerating(false)
     }
-  }, [generateTicketOnCanvas])
+  }, [generateTicketCanvas])
 
-  const openFullscreen = useCallback(async () => {
+  const openFullscreen = useCallback(() => {
     setIsFullscreen(true)
-    // Generate ticket on fullscreen canvas when opening
-    if (fullscreenCanvasRef.current) {
-      try {
-        await generateTicketOnCanvas(fullscreenCanvasRef.current)
-      } catch (error) {
-        console.error("Error generating fullscreen ticket:", error)
-      }
-    }
-  }, [generateTicketOnCanvas])
+  }, [])
 
   const closeFullscreen = useCallback(() => {
     setIsFullscreen(false)
   }, [])
 
   const downloadTicket = useCallback(() => {
-    const canvas = isFullscreen ? fullscreenCanvasRef.current : canvasRef.current
-    if (!canvas) return
-
-    const selectedOption = dpiOptions.find((option) => option.value === selectedDPI)
-    const dpiLabel = selectedOption ? selectedOption.label.replace(" ", "") : `${selectedDPI}DPI`
+    if (!generatedCanvas) {
+      alert("Por favor, genera el ticket primero.")
+      return
+    }
 
     const link = document.createElement("a")
-    link.download = `ticket-ado-${ticketData.numeroOrden || "custom"}-${dpiLabel}.png`
-    link.href = canvas.toDataURL("image/png", 1.0) // Maximum quality for print
+    link.download = `ticket-ado-${ticketData.numeroOrden || "custom"}.png`
+    link.href = generatedCanvas.toDataURL("image/png", 1.0) // Maximum quality for print
     link.click()
-  }, [ticketData.numeroOrden, isFullscreen, selectedDPI])
+  }, [generatedCanvas, ticketData.numeroOrden])
 
   // Updated validation - QR is now optional
   const isFormValid =
     ticketData.zona && ticketData.sector && ticketData.fila && ticketData.asiento && ticketData.numeroOrden
 
-  const selectedDPIOption = dpiOptions.find((option) => option.value === selectedDPI)
+  // Live Preview Component
+  const LivePreview = () => (
+    <div
+      className="relative w-full bg-cover bg-center bg-no-repeat border border-slate-600 rounded"
+      style={{
+        backgroundImage: "url('/template.jpg')",
+        aspectRatio: "3/1",
+        minHeight: "200px",
+      }}
+    >
+      {/* Text overlays positioned to match canvas coordinates */}
+      <div className="absolute inset-0">
+        {/* ZONA field */}
+        {ticketData.zona && (
+          <div
+            className="absolute text-white font-bold text-center text-xs leading-tight"
+            style={{
+              left: "77.9%", // 935/1200
+              top: "15%", // 60/400
+              width: "5.8%", // 70/1200
+              textShadow: "1px 1px 2px black",
+            }}
+          >
+            {ticketData.zona}
+          </div>
+        )}
+
+        {/* SECTOR field */}
+        {ticketData.sector && (
+          <div
+            className="absolute text-white font-bold text-center text-xs leading-tight"
+            style={{
+              left: "84.2%", // 1010/1200
+              top: "15%", // 60/400
+              width: "5.8%", // 70/1200
+              textShadow: "1px 1px 2px black",
+            }}
+          >
+            {ticketData.sector}
+          </div>
+        )}
+
+        {/* FILA field */}
+        {ticketData.fila && (
+          <div
+            className="absolute text-white font-bold text-center text-xs leading-tight"
+            style={{
+              left: "89.2%", // 1070/1200
+              top: "15%", // 60/400
+              width: "5.8%", // 70/1200
+              textShadow: "1px 1px 2px black",
+            }}
+          >
+            {ticketData.fila}
+          </div>
+        )}
+
+        {/* ASIENTO field */}
+        {ticketData.asiento && (
+          <div
+            className="absolute text-white font-bold text-center text-xs leading-tight"
+            style={{
+              left: "95%", // 1140/1200
+              top: "15%", // 60/400
+              width: "5.8%", // 70/1200
+              textShadow: "1px 1px 2px black",
+            }}
+          >
+            {ticketData.asiento}
+          </div>
+        )}
+
+        {/* Order Number */}
+        {ticketData.numeroOrden && (
+          <div
+            className="absolute text-white font-bold text-center text-xs leading-tight"
+            style={{
+              left: "79.2%", // 950/1200 (centered around 1100)
+              top: "23.5%", // 94/400 (60+34)
+              width: "12.5%", // 150/1200
+              textShadow: "1px 1px 2px black",
+            }}
+          >
+            {ticketData.numeroOrden}
+          </div>
+        )}
+
+        {/* QR Code */}
+        {ticketData.qrImage && (
+          <div
+            className="absolute"
+            style={{
+              left: "76.8%", // 922/1200
+              top: "34.5%", // 138/400 (60+78)
+              width: "19.7%", // 236/1200
+              height: "59%", // 236/400
+            }}
+          >
+            <img
+              src={ticketData.qrImage || "/placeholder.svg"}
+              alt="QR Code"
+              className="w-full h-full object-cover bg-white"
+            />
+          </div>
+        )}
+      </div>
+    </div>
+  )
 
   return (
     <>
@@ -534,63 +595,29 @@ export default function AdoTicketGenerator() {
 
                 <Separator className="bg-slate-600" />
 
-                {/* Print Settings */}
-                <div>
-                  <Label className="text-white flex items-center gap-2 mb-3">
-                    <Printer className="w-4 h-4" />
-                    Configuración de Impresión
-                  </Label>
-                  <div className="space-y-3">
-                    {dpiOptions.map((option) => (
-                      <div
-                        key={option.value}
-                        className={`relative p-3 rounded-lg border cursor-pointer transition-all ${
-                          selectedDPI === option.value
-                            ? "border-purple-500 bg-purple-500/10"
-                            : "border-slate-600 bg-slate-700/30 hover:border-slate-500"
-                        }`}
-                        onClick={() => setSelectedDPI(option.value)}
-                      >
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-3">
-                            <div
-                              className={`w-4 h-4 rounded-full border-2 ${
-                                selectedDPI === option.value ? "border-purple-500 bg-purple-500" : "border-slate-400"
-                              }`}
-                            >
-                              {selectedDPI === option.value && (
-                                <div className="w-full h-full rounded-full bg-white scale-50"></div>
-                              )}
-                            </div>
-                            <div>
-                              <div className="flex items-center gap-2">
-                                <span className="text-white font-medium">{option.label}</span>
-                                {option.recommended && (
-                                  <Badge
-                                    variant="secondary"
-                                    className="bg-green-500/20 text-green-300 border-green-500/30 text-xs"
-                                  >
-                                    Recomendado
-                                  </Badge>
-                                )}
-                              </div>
-                              <span className="text-slate-400 text-sm">{option.description}</span>
-                            </div>
-                          </div>
-                          <div className="text-right">
-                            <div className="text-white font-mono text-sm">
-                              {option.width} × {option.height}
-                            </div>
-                            <div className="text-slate-400 text-xs">
-                              {((1200 / option.value) * 2.54).toFixed(1)} × {((400 / option.value) * 2.54).toFixed(1)}{" "}
-                              cm
-                            </div>
-                          </div>
-                        </div>
+                {/* Print Information */}
+                <Alert className="bg-blue-500/10 border-blue-500/30 text-blue-300">
+                  <Info className="h-4 w-4" />
+                  <AlertDescription>
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2">
+                        <Printer className="w-4 h-4" />
+                        <strong>Recomendación de Impresión</strong>
                       </div>
-                    ))}
-                  </div>
-                </div>
+                      <div className="text-sm space-y-1">
+                        <p>
+                          <strong>150 DPI:</strong> 8.00" × 2.67" (20.3 × 6.8 cm) - Tamaño ideal para tickets
+                        </p>
+                        <p>
+                          <strong>300 DPI:</strong> 4.00" × 1.33" (10.2 × 3.4 cm) - Más pequeño, alta calidad
+                        </p>
+                        <p className="text-blue-200">
+                          💡 Configura tu impresora a <strong>150 DPI</strong> para obtener el mejor tamaño de ticket
+                        </p>
+                      </div>
+                    </div>
+                  </AlertDescription>
+                </Alert>
 
                 <div className="bg-slate-700/30 rounded-lg p-3 mt-4">
                   <div className="flex items-center gap-2 mb-2">
@@ -605,11 +632,10 @@ export default function AdoTicketGenerator() {
                       <span className="text-slate-400">Aspecto:</span> 3:1
                     </div>
                     <div>
-                      <span className="text-slate-400">Impresión:</span> {selectedDPIOption?.width} ×{" "}
-                      {selectedDPIOption?.height}
+                      <span className="text-slate-400">Formato:</span> PNG
                     </div>
                     <div>
-                      <span className="text-slate-400">Formato:</span> PNG
+                      <span className="text-slate-400">Calidad:</span> Máxima
                     </div>
                   </div>
                 </div>
@@ -624,7 +650,7 @@ export default function AdoTicketGenerator() {
                   </Button>
                   <Button
                     onClick={downloadTicket}
-                    disabled={!isFormValid}
+                    disabled={!generatedCanvas}
                     variant="outline"
                     className="bg-slate-700 border-slate-600 text-white hover:bg-slate-600"
                   >
@@ -638,43 +664,28 @@ export default function AdoTicketGenerator() {
             <Card className="bg-slate-800/50 border-slate-700">
               <CardHeader>
                 <CardTitle className="text-white flex items-center justify-between">
-                  Vista Previa
-                  {isFormValid && (
-                    <Button
-                      onClick={openFullscreen}
-                      variant="outline"
-                      size="sm"
-                      className="bg-slate-700 border-slate-600 text-white hover:bg-slate-600"
-                    >
-                      <Maximize2 className="w-4 h-4 mr-2" />
-                      Pantalla Completa
-                    </Button>
-                  )}
+                  Vista Previa en Vivo
+                  <Button
+                    onClick={openFullscreen}
+                    variant="outline"
+                    size="sm"
+                    className="bg-slate-700 border-slate-600 text-white hover:bg-slate-600"
+                  >
+                    <Maximize2 className="w-4 h-4 mr-2" />
+                    Pantalla Completa
+                  </Button>
                 </CardTitle>
                 <CardDescription className="text-slate-400">
-                  Así se verá tu ticket personalizado
+                  Vista previa en tiempo real de tu ticket
                   <br />
                   <span className="text-xs text-slate-500">
-                    Dimensiones: 1200 × 400px | Impresión: {selectedDPIOption?.width} × {selectedDPIOption?.height} (
-                    {selectedDPIOption?.label})
+                    Dimensiones: 1200 × 400 pixels | Recomendado: 8" × 2.67" a 150 DPI
                   </span>
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="relative bg-slate-900 rounded-lg p-4 min-h-[300px] flex items-center justify-center">
-                  <canvas
-                    ref={canvasRef}
-                    className="max-w-full h-auto border border-slate-600 rounded"
-                    style={{ display: isFormValid ? "block" : "none" }}
-                  />
-                  {!isFormValid && (
-                    <div className="text-center text-slate-400">
-                      <div className="w-16 h-16 mx-auto mb-4 bg-slate-700 rounded-lg flex items-center justify-center">
-                        <Eye className="w-8 h-8" />
-                      </div>
-                      <p>Completa todos los campos para ver la vista previa</p>
-                    </div>
-                  )}
+                  <LivePreview />
                 </div>
               </CardContent>
             </Card>
@@ -706,17 +717,21 @@ export default function AdoTicketGenerator() {
               variant="outline"
               size="sm"
               className="absolute top-4 left-4 z-10 bg-slate-800 border-slate-600 text-white hover:bg-slate-700"
+              disabled={!generatedCanvas}
             >
               <Download className="w-4 h-4 mr-2" />
-              Descargar ({selectedDPIOption?.width} × {selectedDPIOption?.height})
+              Descargar (1200×400)
             </Button>
-            <canvas
-              ref={fullscreenCanvasRef}
-              className="max-w-full max-h-full object-contain border border-slate-600 rounded"
-            />
+
+            <div className="w-full max-w-6xl">
+              <LivePreview />
+            </div>
           </div>
         </div>
       )}
+
+      {/* Hidden canvas for generation */}
+      <canvas ref={canvasRef} className="hidden" />
     </>
   )
 }
