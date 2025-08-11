@@ -154,7 +154,7 @@ export default function AdoTicketGenerator() {
       ctx.fillStyle = "#FFFFFF"
       ctx.strokeStyle = "#000000"
       ctx.lineWidth = 2
-      ctx.font = "bold 14px Arial"
+      ctx.font = "bold 16px Arial"
       ctx.textAlign = "center"
 
       // Define field positions and widths for proper spacing
@@ -163,38 +163,38 @@ export default function AdoTicketGenerator() {
       const startY = 60
 
       // Field positions (adjusted to prevent overlap)
-      const zonaX = 970
-      const sectorX = 1050
-      const filaX = 1130
-      const asientoX = 1210
+      const zonaX = 935
+      const sectorX = 1010
+      const filaX = 1070
+      const asientoX = 1140
 
       // Draw each field with wrapping
       let currentY = startY
 
       // Draw ZONA field
       if (ticketData.zona) {
-        currentY = drawWrappedText(ctx, ticketData.zona, zonaX, currentY, fieldWidth, lineHeight)
+        drawWrappedText(ctx, ticketData.zona, zonaX, currentY, fieldWidth, lineHeight)
       }
 
       // Draw SECTOR field
       if (ticketData.sector) {
-        currentY = drawWrappedText(ctx, ticketData.sector, sectorX, currentY, fieldWidth, lineHeight)
+        drawWrappedText(ctx, ticketData.sector, sectorX, currentY, fieldWidth, lineHeight)
       }
 
       // Draw FILA field
       if (ticketData.fila) {
-        currentY = drawWrappedText(ctx, ticketData.fila, filaX, currentY, fieldWidth, lineHeight)
+        drawWrappedText(ctx, ticketData.fila, filaX, currentY, fieldWidth, lineHeight)
       }
 
       // Draw ASIENTO field
       if (ticketData.asiento) {
-        currentY = drawWrappedText(ctx, ticketData.asiento, asientoX, currentY, fieldWidth, lineHeight)
+        drawWrappedText(ctx, ticketData.asiento, asientoX, currentY, fieldWidth, lineHeight)
       }
 
       // Draw order number with wrapping (positioned lower)
       if (ticketData.numeroOrden) {
-        ctx.font = "bold 12px Arial"
-        const orderY = startY + 120
+        ctx.font = "bold 16px Arial"
+        const orderY = startY + 34
         const orderX = 1100 // Centered in the right section
         const orderWidth = 150 // Wider area for order number
 
@@ -213,9 +213,9 @@ export default function AdoTicketGenerator() {
           })
 
           // Fixed QR size and position (bottom right)
-          const qrSize = 120 // Fixed size in pixels
-          const qrX = 1030 // Adjusted position
-          const qrY = startY + 160
+          const qrSize = 236 // Fixed size in pixels
+          const qrX = 922 // Adjusted position
+          const qrY = startY + 78
 
           // Clear the original QR area with white background
           ctx.fillStyle = "#FFFFFF"
