@@ -11,7 +11,6 @@ import { Badge } from "@/components/ui/badge"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Separator } from "@/components/ui/separator"
 import { Download, Shield, Lock, Eye, Upload, CheckCircle } from "lucide-react"
-import Image from "next/image"
 
 interface TicketData {
   zona: string
@@ -38,7 +37,9 @@ export default function AdoTicketGenerator() {
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const handleInputChange = (field: keyof TicketData, value: string) => {
-    setTicketData((prev) => ({ ...prev, [field]: value }))
+    // Convert all text input to uppercase
+    const upperValue = value.toUpperCase()
+    setTicketData((prev) => ({ ...prev, [field]: upperValue }))
   }
 
   const handleQRUpload = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
@@ -67,6 +68,57 @@ export default function AdoTicketGenerator() {
 
     reader.readAsDataURL(file)
   }, [])
+
+  const removeQR = useCallback(() => {
+    setTicketData((prev) => ({ ...prev, qrImage: null }))
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ""
+    }
+  }, [])
+
+  // Helper function to wrap text within a given width
+  const wrapText = (ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] => {
+    const words = text.split(" ")
+    const lines: string[] = []
+    let currentLine = words[0]
+
+    for (let i = 1; i < words.length; i++) {
+      const word = words[i]
+      const width = ctx.measureText(currentLine + " " + word).width
+      if (width < maxWidth) {
+        currentLine += " " + word
+      } else {
+        lines.push(currentLine)
+        currentLine = word
+      }
+    }
+    lines.push(currentLine)
+    return lines
+  }
+
+  // Helper function to draw text with proper wrapping and positioning
+  const drawWrappedText = (
+    ctx: CanvasRenderingContext2D,
+    text: string,
+    x: number,
+    y: number,
+    maxWidth: number,
+    lineHeight = 18,
+  ) => {
+    if (!text) return y
+
+    const lines = wrapText(ctx, text, maxWidth)
+    let currentY = y
+
+    lines.forEach((line, index) => {
+      // Add stroke for better visibility
+      ctx.strokeText(line, x, currentY)
+      ctx.fillText(line, x, currentY)
+      currentY += lineHeight
+    })
+
+    return currentY
+  }
 
   const generateTicket = useCallback(async () => {
     if (!canvasRef.current) return
@@ -100,34 +152,56 @@ export default function AdoTicketGenerator() {
 
       // Set font styles for ticket data
       ctx.fillStyle = "#FFFFFF"
-      ctx.font = "bold 16px Arial"
+      ctx.strokeStyle = "#000000"
+      ctx.lineWidth = 2
+      ctx.font = "bold 14px Arial"
       ctx.textAlign = "center"
 
-      // Position text in the right section (coordinates adjusted for the template)
-      const rightSectionX = 1050
+      // Define field positions and widths for proper spacing
+      const fieldWidth = 70 // Maximum width for each field
+      const lineHeight = 16
       const startY = 60
 
-      // Draw ticket information with null checks
+      // Field positions (adjusted to prevent overlap)
+      const zonaX = 970
+      const sectorX = 1050
+      const filaX = 1130
+      const asientoX = 1210
+
+      // Draw each field with wrapping
+      let currentY = startY
+
+      // Draw ZONA field
       if (ticketData.zona) {
-        ctx.fillText(ticketData.zona, rightSectionX - 80, startY)
+        currentY = drawWrappedText(ctx, ticketData.zona, zonaX, currentY, fieldWidth, lineHeight)
       }
+
+      // Draw SECTOR field
       if (ticketData.sector) {
-        ctx.fillText(ticketData.sector, rightSectionX - 20, startY)
+        currentY = drawWrappedText(ctx, ticketData.sector, sectorX, currentY, fieldWidth, lineHeight)
       }
+
+      // Draw FILA field
       if (ticketData.fila) {
-        ctx.fillText(ticketData.fila, rightSectionX + 40, startY)
+        currentY = drawWrappedText(ctx, ticketData.fila, filaX, currentY, fieldWidth, lineHeight)
       }
+
+      // Draw ASIENTO field
       if (ticketData.asiento) {
-        ctx.fillText(ticketData.asiento, rightSectionX + 100, startY)
+        currentY = drawWrappedText(ctx, ticketData.asiento, asientoX, currentY, fieldWidth, lineHeight)
       }
 
-      // Draw order number
-      ctx.font = "bold 14px Arial"
+      // Draw order number with wrapping (positioned lower)
       if (ticketData.numeroOrden) {
-        ctx.fillText(ticketData.numeroOrden, rightSectionX, startY + 120)
+        ctx.font = "bold 12px Arial"
+        const orderY = startY + 120
+        const orderX = 1100 // Centered in the right section
+        const orderWidth = 150 // Wider area for order number
+
+        drawWrappedText(ctx, ticketData.numeroOrden, orderX, orderY, orderWidth, lineHeight)
       }
 
-      // Draw QR code if provided
+      // Draw QR code if provided (now optional)
       if (ticketData.qrImage) {
         try {
           const qrImg = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -138,17 +212,23 @@ export default function AdoTicketGenerator() {
             img.src = ticketData.qrImage!
           })
 
-          // Draw QR code in the designated area (bottom right)
-          const qrSize = 120
-          const qrX = rightSectionX - qrSize / 2
+          // Fixed QR size and position (bottom right)
+          const qrSize = 120 // Fixed size in pixels
+          const qrX = 1030 // Adjusted position
           const qrY = startY + 160
 
+          // Clear the original QR area with white background
+          ctx.fillStyle = "#FFFFFF"
+          ctx.fillRect(qrX, qrY, qrSize, qrSize)
+
+          // Draw the QR code at fixed size, ignoring original image dimensions
           ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize)
         } catch (qrError) {
           console.error("Error loading QR image:", qrError)
           // Continue without QR if it fails to load
         }
       }
+      // If no QR image is provided, the original template QR will remain visible
     } catch (error) {
       console.error("Error generating ticket:", error)
       alert("Error al generar el ticket. Por favor, verifica que la imagen del template esté disponible.")
@@ -166,13 +246,9 @@ export default function AdoTicketGenerator() {
     link.click()
   }, [ticketData.numeroOrden])
 
+  // Updated validation - QR is now optional
   const isFormValid =
-    ticketData.zona &&
-    ticketData.sector &&
-    ticketData.fila &&
-    ticketData.asiento &&
-    ticketData.numeroOrden &&
-    ticketData.qrImage
+    ticketData.zona && ticketData.sector && ticketData.fila && ticketData.asiento && ticketData.numeroOrden
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 p-4">
@@ -261,8 +337,10 @@ export default function AdoTicketGenerator() {
                     id="zona"
                     value={ticketData.zona}
                     onChange={(e) => handleInputChange("zona", e.target.value)}
-                    placeholder="Ej: VIP"
-                    className="bg-slate-700 border-slate-600 text-white"
+                    placeholder="EJ: VIP"
+                    className="bg-slate-700 border-slate-600 text-white uppercase"
+                    style={{ textTransform: "uppercase" }}
+                    maxLength={20}
                   />
                 </div>
                 <div>
@@ -273,8 +351,10 @@ export default function AdoTicketGenerator() {
                     id="sector"
                     value={ticketData.sector}
                     onChange={(e) => handleInputChange("sector", e.target.value)}
-                    placeholder="Ej: A"
-                    className="bg-slate-700 border-slate-600 text-white"
+                    placeholder="EJ: A"
+                    className="bg-slate-700 border-slate-600 text-white uppercase"
+                    style={{ textTransform: "uppercase" }}
+                    maxLength={15}
                   />
                 </div>
               </div>
@@ -288,8 +368,10 @@ export default function AdoTicketGenerator() {
                     id="fila"
                     value={ticketData.fila}
                     onChange={(e) => handleInputChange("fila", e.target.value)}
-                    placeholder="Ej: 5"
-                    className="bg-slate-700 border-slate-600 text-white"
+                    placeholder="EJ: 5"
+                    className="bg-slate-700 border-slate-600 text-white uppercase"
+                    style={{ textTransform: "uppercase" }}
+                    maxLength={10}
                   />
                 </div>
                 <div>
@@ -300,8 +382,10 @@ export default function AdoTicketGenerator() {
                     id="asiento"
                     value={ticketData.asiento}
                     onChange={(e) => handleInputChange("asiento", e.target.value)}
-                    placeholder="Ej: 12"
-                    className="bg-slate-700 border-slate-600 text-white"
+                    placeholder="EJ: 12"
+                    className="bg-slate-700 border-slate-600 text-white uppercase"
+                    style={{ textTransform: "uppercase" }}
+                    maxLength={10}
                   />
                 </div>
               </div>
@@ -314,8 +398,10 @@ export default function AdoTicketGenerator() {
                   id="numeroOrden"
                   value={ticketData.numeroOrden}
                   onChange={(e) => handleInputChange("numeroOrden", e.target.value)}
-                  placeholder="Ej: ADO2025001234"
-                  className="bg-slate-700 border-slate-600 text-white"
+                  placeholder="EJ: ADO2025001234"
+                  className="bg-slate-700 border-slate-600 text-white uppercase"
+                  style={{ textTransform: "uppercase" }}
+                  maxLength={25}
                 />
               </div>
 
@@ -323,18 +409,29 @@ export default function AdoTicketGenerator() {
 
               <div>
                 <Label htmlFor="qr" className="text-white">
-                  Código QR
+                  Código QR <span className="text-slate-400 text-sm">(Opcional)</span>
                 </Label>
                 <div className="mt-2">
                   <input ref={fileInputRef} type="file" accept="image/*" onChange={handleQRUpload} className="hidden" />
-                  <Button
-                    onClick={() => fileInputRef.current?.click()}
-                    variant="outline"
-                    className="w-full bg-slate-700 border-slate-600 text-white hover:bg-slate-600"
-                  >
-                    <Upload className="w-4 h-4 mr-2" />
-                    {ticketData.qrImage ? "Cambiar QR" : "Subir Código QR"}
-                  </Button>
+                  <div className="flex gap-2">
+                    <Button
+                      onClick={() => fileInputRef.current?.click()}
+                      variant="outline"
+                      className="flex-1 bg-slate-700 border-slate-600 text-white hover:bg-slate-600"
+                    >
+                      <Upload className="w-4 h-4 mr-2" />
+                      {ticketData.qrImage ? "Cambiar QR" : "Subir Código QR"}
+                    </Button>
+                    {ticketData.qrImage && (
+                      <Button
+                        onClick={removeQR}
+                        variant="outline"
+                        className="bg-red-700 border-red-600 text-white hover:bg-red-600"
+                      >
+                        Quitar
+                      </Button>
+                    )}
+                  </div>
                   {ticketData.qrImage && (
                     <div className="mt-2 flex justify-center">
                       <img
@@ -344,6 +441,9 @@ export default function AdoTicketGenerator() {
                       />
                     </div>
                   )}
+                  <p className="text-xs text-slate-400 mt-1">
+                    Si no subes un QR personalizado, se mantendrá el QR original del template
+                  </p>
                 </div>
               </div>
 
