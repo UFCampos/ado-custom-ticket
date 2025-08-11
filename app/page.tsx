@@ -280,109 +280,116 @@ export default function AdoTicketGenerator() {
   const isFormValid =
     ticketData.zona && ticketData.sector && ticketData.fila && ticketData.asiento && ticketData.numeroOrden
 
-  // Live Preview Component
-  const LivePreview = () => (
+  // Live Preview Component with pixel-perfect positioning
+  const LivePreview = ({ className = "" }: { className?: string }) => (
     <div
-      className="relative w-full bg-cover bg-center bg-no-repeat border border-slate-600 rounded"
+      className={`relative w-full bg-cover bg-center bg-no-repeat border border-slate-600 rounded ${className}`}
       style={{
         backgroundImage: "url('/template.jpg')",
         aspectRatio: "3/1",
         minHeight: "200px",
       }}
     >
-      {/* Text overlays positioned to match canvas coordinates */}
-      <div className="absolute inset-0">
-        {/* ZONA field */}
+      {/* Text overlays positioned to match canvas coordinates exactly */}
+      <div className="absolute inset-0 text-white font-bold">
+        {/* ZONA field - Canvas: x=935, y=60, centered */}
         {ticketData.zona && (
           <div
-            className="absolute text-white font-bold text-center text-xs leading-tight"
+            className="absolute flex items-center justify-center text-center leading-none"
             style={{
-              left: "77.9%", // 935/1200
-              top: "15%", // 60/400
-              width: "5.8%", // 70/1200
-              textShadow: "1px 1px 2px black",
+              left: `${((935 - 35) / 1200) * 100}%`, // Center around x=935, width=70
+              top: `${((60 - 8) / 400) * 100}%`, // Adjust for font baseline
+              width: `${(70 / 1200) * 100}%`,
+              fontSize: `${(16 / 400) * 100}vh`, // Scale font with container
+              maxFontSize: "16px",
+              textShadow: "1px 1px 2px black, -1px -1px 2px black, 1px -1px 2px black, -1px 1px 2px black",
             }}
           >
             {ticketData.zona}
           </div>
         )}
 
-        {/* SECTOR field */}
+        {/* SECTOR field - Canvas: x=1010, y=60, centered */}
         {ticketData.sector && (
           <div
-            className="absolute text-white font-bold text-center text-xs leading-tight"
+            className="absolute flex items-center justify-center text-center leading-none"
             style={{
-              left: "84.2%", // 1010/1200
-              top: "15%", // 60/400
-              width: "5.8%", // 70/1200
-              textShadow: "1px 1px 2px black",
+              left: `${((1010 - 35) / 1200) * 100}%`,
+              top: `${((60 - 8) / 400) * 100}%`,
+              width: `${(70 / 1200) * 100}%`,
+              fontSize: `${(16 / 400) * 100}vh`,
+              maxFontSize: "16px",
+              textShadow: "1px 1px 2px black, -1px -1px 2px black, 1px -1px 2px black, -1px 1px 2px black",
             }}
           >
             {ticketData.sector}
           </div>
         )}
 
-        {/* FILA field */}
+        {/* FILA field - Canvas: x=1070, y=60, centered */}
         {ticketData.fila && (
           <div
-            className="absolute text-white font-bold text-center text-xs leading-tight"
+            className="absolute flex items-center justify-center text-center leading-none"
             style={{
-              left: "89.2%", // 1070/1200
-              top: "15%", // 60/400
-              width: "5.8%", // 70/1200
-              textShadow: "1px 1px 2px black",
+              left: `${((1070 - 35) / 1200) * 100}%`,
+              top: `${((60 - 8) / 400) * 100}%`,
+              width: `${(70 / 1200) * 100}%`,
+              fontSize: `${(16 / 400) * 100}vh`,
+              maxFontSize: "16px",
+              textShadow: "1px 1px 2px black, -1px -1px 2px black, 1px -1px 2px black, -1px 1px 2px black",
             }}
           >
             {ticketData.fila}
           </div>
         )}
 
-        {/* ASIENTO field */}
+        {/* ASIENTO field - Canvas: x=1140, y=60, centered */}
         {ticketData.asiento && (
           <div
-            className="absolute text-white font-bold text-center text-xs leading-tight"
+            className="absolute flex items-center justify-center text-center leading-none"
             style={{
-              left: "95%", // 1140/1200
-              top: "15%", // 60/400
-              width: "5.8%", // 70/1200
-              textShadow: "1px 1px 2px black",
+              left: `${((1140 - 35) / 1200) * 100}%`,
+              top: `${((60 - 8) / 400) * 100}%`,
+              width: `${(70 / 1200) * 100}%`,
+              fontSize: `${(16 / 400) * 100}vh`,
+              maxFontSize: "16px",
+              textShadow: "1px 1px 2px black, -1px -1px 2px black, 1px -1px 2px black, -1px 1px 2px black",
             }}
           >
             {ticketData.asiento}
           </div>
         )}
 
-        {/* Order Number */}
+        {/* Order Number - Canvas: x=1100, y=94, centered, width=150 */}
         {ticketData.numeroOrden && (
           <div
-            className="absolute text-white font-bold text-center text-xs leading-tight"
+            className="absolute flex items-center justify-center text-center leading-none"
             style={{
-              left: "79.2%", // 950/1200 (centered around 1100)
-              top: "23.5%", // 94/400 (60+34)
-              width: "12.5%", // 150/1200
-              textShadow: "1px 1px 2px black",
+              left: `${((1100 - 75) / 1200) * 100}%`, // Center around x=1100, width=150
+              top: `${((94 - 8) / 400) * 100}%`, // 60+34=94
+              width: `${(150 / 1200) * 100}%`,
+              fontSize: `${(16 / 400) * 100}vh`,
+              maxFontSize: "16px",
+              textShadow: "1px 1px 2px black, -1px -1px 2px black, 1px -1px 2px black, -1px 1px 2px black",
+              wordBreak: "break-all",
             }}
           >
             {ticketData.numeroOrden}
           </div>
         )}
 
-        {/* QR Code */}
+        {/* QR Code - Canvas: x=922, y=138, size=236x236 */}
         {ticketData.qrImage && (
           <div
-            className="absolute"
+            className="absolute bg-white"
             style={{
-              left: "76.8%", // 922/1200
-              top: "34.5%", // 138/400 (60+78)
-              width: "19.7%", // 236/1200
-              height: "59%", // 236/400
+              left: `${(922 / 1200) * 100}%`,
+              top: `${(138 / 400) * 100}%`, // 60+78=138
+              width: `${(236 / 1200) * 100}%`,
+              height: `${(236 / 400) * 100}%`,
             }}
           >
-            <img
-              src={ticketData.qrImage || "/placeholder.svg"}
-              alt="QR Code"
-              className="w-full h-full object-cover bg-white"
-            />
+            <img src={ticketData.qrImage || "/placeholder.svg"} alt="QR Code" className="w-full h-full object-cover" />
           </div>
         )}
       </div>
@@ -391,23 +398,29 @@ export default function AdoTicketGenerator() {
 
   return (
     <>
-      <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 p-4">
-        <div className="max-w-6xl mx-auto space-y-6">
+      <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 p-2 sm:p-4">
+        <div className="max-w-7xl mx-auto space-y-4 sm:space-y-6">
           {/* Header */}
-          <div className="text-center space-y-4 py-8">
-            <h1 className="text-4xl md:text-6xl font-bold text-white">Generador de Tickets</h1>
-            <p className="text-xl text-purple-200">Ado World Tour 2025 - Ticket Personalizado</p>
-            <div className="flex justify-center gap-2 flex-wrap">
-              <Badge variant="secondary" className="bg-green-500/20 text-green-300 border-green-500/30">
-                <Shield className="w-4 h-4 mr-1" />
+          <div className="text-center space-y-2 sm:space-y-4 py-4 sm:py-8">
+            <h1 className="text-2xl sm:text-4xl lg:text-6xl font-bold text-white">Generador de Tickets</h1>
+            <p className="text-sm sm:text-xl text-purple-200">Ado World Tour 2025 - Ticket Personalizado</p>
+            <div className="flex justify-center gap-1 sm:gap-2 flex-wrap">
+              <Badge
+                variant="secondary"
+                className="bg-green-500/20 text-green-300 border-green-500/30 text-xs sm:text-sm"
+              >
+                <Shield className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
                 100% Seguro
               </Badge>
-              <Badge variant="secondary" className="bg-blue-500/20 text-blue-300 border-blue-500/30">
-                <Lock className="w-4 h-4 mr-1" />
+              <Badge variant="secondary" className="bg-blue-500/20 text-blue-300 border-blue-500/30 text-xs sm:text-sm">
+                <Lock className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
                 Procesamiento Local
               </Badge>
-              <Badge variant="secondary" className="bg-purple-500/20 text-purple-300 border-purple-500/30">
-                <Eye className="w-4 h-4 mr-1" />
+              <Badge
+                variant="secondary"
+                className="bg-purple-500/20 text-purple-300 border-purple-500/30 text-xs sm:text-sm"
+              >
+                <Eye className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
                 Sin Almacenamiento
               </Badge>
             </div>
@@ -416,12 +429,12 @@ export default function AdoTicketGenerator() {
           {/* Security Alert */}
           <Alert className="bg-green-500/10 border-green-500/30 text-green-300">
             <CheckCircle className="h-4 w-4" />
-            <AlertDescription>
+            <AlertDescription className="text-sm">
               <strong>Máxima Seguridad Garantizada:</strong> Todos tus datos se procesan únicamente en tu dispositivo.
               No se envía información a ningún servidor externo.
               <Button
                 variant="link"
-                className="text-green-400 p-0 ml-2 h-auto"
+                className="text-green-400 p-0 ml-2 h-auto text-sm"
                 onClick={() => setShowSecurityInfo(!showSecurityInfo)}
               >
                 Ver detalles técnicos
@@ -432,13 +445,13 @@ export default function AdoTicketGenerator() {
           {showSecurityInfo && (
             <Card className="bg-slate-800/50 border-slate-700">
               <CardHeader>
-                <CardTitle className="text-green-400 flex items-center gap-2">
+                <CardTitle className="text-green-400 flex items-center gap-2 text-lg">
                   <Shield className="w-5 h-5" />
                   Información de Seguridad
                 </CardTitle>
               </CardHeader>
               <CardContent className="text-slate-300 space-y-3">
-                <div className="grid md:grid-cols-2 gap-4">
+                <div className="grid sm:grid-cols-2 gap-4">
                   <div>
                     <h4 className="font-semibold text-white mb-2">🔒 Procesamiento Local</h4>
                     <p className="text-sm">Toda la generación del ticket ocurre en tu navegador usando HTML5 Canvas.</p>
@@ -460,17 +473,19 @@ export default function AdoTicketGenerator() {
             </Card>
           )}
 
-          <div className="grid lg:grid-cols-2 gap-6">
+          <div className="grid xl:grid-cols-2 gap-4 sm:gap-6">
             {/* Form Section */}
             <Card className="bg-slate-800/50 border-slate-700">
               <CardHeader>
-                <CardTitle className="text-white">Datos del Ticket</CardTitle>
-                <CardDescription className="text-slate-400">Completa la información de tu asiento</CardDescription>
+                <CardTitle className="text-white text-lg sm:text-xl">Datos del Ticket</CardTitle>
+                <CardDescription className="text-slate-400 text-sm">
+                  Completa la información de tu asiento
+                </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
+              <CardContent className="space-y-3 sm:space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                   <div>
-                    <Label htmlFor="zona" className="text-white">
+                    <Label htmlFor="zona" className="text-white text-sm">
                       Zona
                     </Label>
                     <Input
@@ -478,13 +493,13 @@ export default function AdoTicketGenerator() {
                       value={ticketData.zona}
                       onChange={(e) => handleInputChange("zona", e.target.value)}
                       placeholder="EJ: VIP"
-                      className="bg-slate-700 border-slate-600 text-white uppercase"
+                      className="bg-slate-700 border-slate-600 text-white uppercase text-sm sm:text-base"
                       style={{ textTransform: "uppercase" }}
                       maxLength={20}
                     />
                   </div>
                   <div>
-                    <Label htmlFor="sector" className="text-white">
+                    <Label htmlFor="sector" className="text-white text-sm">
                       Sector
                     </Label>
                     <Input
@@ -492,16 +507,16 @@ export default function AdoTicketGenerator() {
                       value={ticketData.sector}
                       onChange={(e) => handleInputChange("sector", e.target.value)}
                       placeholder="EJ: A"
-                      className="bg-slate-700 border-slate-600 text-white uppercase"
+                      className="bg-slate-700 border-slate-600 text-white uppercase text-sm sm:text-base"
                       style={{ textTransform: "uppercase" }}
                       maxLength={15}
                     />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                   <div>
-                    <Label htmlFor="fila" className="text-white">
+                    <Label htmlFor="fila" className="text-white text-sm">
                       Fila
                     </Label>
                     <Input
@@ -509,13 +524,13 @@ export default function AdoTicketGenerator() {
                       value={ticketData.fila}
                       onChange={(e) => handleInputChange("fila", e.target.value)}
                       placeholder="EJ: 5"
-                      className="bg-slate-700 border-slate-600 text-white uppercase"
+                      className="bg-slate-700 border-slate-600 text-white uppercase text-sm sm:text-base"
                       style={{ textTransform: "uppercase" }}
                       maxLength={10}
                     />
                   </div>
                   <div>
-                    <Label htmlFor="asiento" className="text-white">
+                    <Label htmlFor="asiento" className="text-white text-sm">
                       Asiento
                     </Label>
                     <Input
@@ -523,7 +538,7 @@ export default function AdoTicketGenerator() {
                       value={ticketData.asiento}
                       onChange={(e) => handleInputChange("asiento", e.target.value)}
                       placeholder="EJ: 12"
-                      className="bg-slate-700 border-slate-600 text-white uppercase"
+                      className="bg-slate-700 border-slate-600 text-white uppercase text-sm sm:text-base"
                       style={{ textTransform: "uppercase" }}
                       maxLength={10}
                     />
@@ -531,7 +546,7 @@ export default function AdoTicketGenerator() {
                 </div>
 
                 <div>
-                  <Label htmlFor="numeroOrden" className="text-white">
+                  <Label htmlFor="numeroOrden" className="text-white text-sm">
                     Número de Orden
                   </Label>
                   <Input
@@ -539,7 +554,7 @@ export default function AdoTicketGenerator() {
                     value={ticketData.numeroOrden}
                     onChange={(e) => handleInputChange("numeroOrden", e.target.value)}
                     placeholder="EJ: ADO2025001234"
-                    className="bg-slate-700 border-slate-600 text-white uppercase"
+                    className="bg-slate-700 border-slate-600 text-white uppercase text-sm sm:text-base"
                     style={{ textTransform: "uppercase" }}
                     maxLength={25}
                   />
@@ -548,8 +563,8 @@ export default function AdoTicketGenerator() {
                 <Separator className="bg-slate-600" />
 
                 <div>
-                  <Label htmlFor="qr" className="text-white">
-                    Código QR <span className="text-slate-400 text-sm">(Opcional)</span>
+                  <Label htmlFor="qr" className="text-white text-sm">
+                    Código QR <span className="text-slate-400 text-xs">(Opcional)</span>
                   </Label>
                   <div className="mt-2">
                     <input
@@ -559,11 +574,11 @@ export default function AdoTicketGenerator() {
                       onChange={handleQRUpload}
                       className="hidden"
                     />
-                    <div className="flex gap-2">
+                    <div className="flex flex-col sm:flex-row gap-2">
                       <Button
                         onClick={() => fileInputRef.current?.click()}
                         variant="outline"
-                        className="flex-1 bg-slate-700 border-slate-600 text-white hover:bg-slate-600"
+                        className="flex-1 bg-slate-700 border-slate-600 text-white hover:bg-slate-600 text-sm"
                       >
                         <Upload className="w-4 h-4 mr-2" />
                         {ticketData.qrImage ? "Cambiar QR" : "Subir Código QR"}
@@ -572,7 +587,7 @@ export default function AdoTicketGenerator() {
                         <Button
                           onClick={removeQR}
                           variant="outline"
-                          className="bg-red-700 border-red-600 text-white hover:bg-red-600"
+                          className="bg-red-700 border-red-600 text-white hover:bg-red-600 text-sm"
                         >
                           Quitar
                         </Button>
@@ -583,7 +598,7 @@ export default function AdoTicketGenerator() {
                         <img
                           src={ticketData.qrImage || "/placeholder.svg"}
                           alt="QR Preview"
-                          className="w-20 h-20 object-contain border border-slate-600 rounded"
+                          className="w-16 h-16 sm:w-20 sm:h-20 object-contain border border-slate-600 rounded"
                         />
                       </div>
                     )}
@@ -602,9 +617,9 @@ export default function AdoTicketGenerator() {
                     <div className="space-y-2">
                       <div className="flex items-center gap-2">
                         <Printer className="w-4 h-4" />
-                        <strong>Recomendación de Impresión</strong>
+                        <strong className="text-sm">Recomendación de Impresión</strong>
                       </div>
-                      <div className="text-sm space-y-1">
+                      <div className="text-xs sm:text-sm space-y-1">
                         <p>
                           <strong>150 DPI:</strong> 8.00" × 2.67" (20.3 × 6.8 cm) - Tamaño ideal para tickets
                         </p>
@@ -619,12 +634,12 @@ export default function AdoTicketGenerator() {
                   </AlertDescription>
                 </Alert>
 
-                <div className="bg-slate-700/30 rounded-lg p-3 mt-4">
+                <div className="bg-slate-700/30 rounded-lg p-3">
                   <div className="flex items-center gap-2 mb-2">
                     <div className="w-2 h-2 bg-blue-400 rounded-full"></div>
                     <span className="text-sm font-medium text-white">Especificaciones del Ticket</span>
                   </div>
-                  <div className="grid grid-cols-2 gap-4 text-xs text-slate-300">
+                  <div className="grid grid-cols-2 gap-2 sm:gap-4 text-xs text-slate-300">
                     <div>
                       <span className="text-slate-400">Píxeles:</span> 1200 × 400px
                     </div>
@@ -640,11 +655,11 @@ export default function AdoTicketGenerator() {
                   </div>
                 </div>
 
-                <div className="flex gap-2">
+                <div className="flex flex-col sm:flex-row gap-2">
                   <Button
                     onClick={generateTicket}
                     disabled={!isFormValid || isGenerating}
-                    className="flex-1 bg-purple-600 hover:bg-purple-700"
+                    className="flex-1 bg-purple-600 hover:bg-purple-700 text-sm sm:text-base"
                   >
                     {isGenerating ? "Generando..." : "Generar Ticket"}
                   </Button>
@@ -652,7 +667,7 @@ export default function AdoTicketGenerator() {
                     onClick={downloadTicket}
                     disabled={!generatedCanvas}
                     variant="outline"
-                    className="bg-slate-700 border-slate-600 text-white hover:bg-slate-600"
+                    className="bg-slate-700 border-slate-600 text-white hover:bg-slate-600 text-sm sm:text-base"
                   >
                     <Download className="w-4 h-4" />
                   </Button>
@@ -663,19 +678,19 @@ export default function AdoTicketGenerator() {
             {/* Preview Section */}
             <Card className="bg-slate-800/50 border-slate-700">
               <CardHeader>
-                <CardTitle className="text-white flex items-center justify-between">
+                <CardTitle className="text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-lg sm:text-xl">
                   Vista Previa en Vivo
                   <Button
                     onClick={openFullscreen}
                     variant="outline"
                     size="sm"
-                    className="bg-slate-700 border-slate-600 text-white hover:bg-slate-600"
+                    className="bg-slate-700 border-slate-600 text-white hover:bg-slate-600 text-sm w-full sm:w-auto"
                   >
                     <Maximize2 className="w-4 h-4 mr-2" />
                     Pantalla Completa
                   </Button>
                 </CardTitle>
-                <CardDescription className="text-slate-400">
+                <CardDescription className="text-slate-400 text-sm">
                   Vista previa en tiempo real de tu ticket
                   <br />
                   <span className="text-xs text-slate-500">
@@ -684,7 +699,7 @@ export default function AdoTicketGenerator() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="relative bg-slate-900 rounded-lg p-4 min-h-[300px] flex items-center justify-center">
+                <div className="relative bg-slate-900 rounded-lg p-2 sm:p-4 min-h-[200px] sm:min-h-[300px] flex items-center justify-center">
                   <LivePreview />
                 </div>
               </CardContent>
@@ -692,8 +707,8 @@ export default function AdoTicketGenerator() {
           </div>
 
           {/* Footer */}
-          <div className="text-center text-slate-400 py-8">
-            <p className="text-sm">Generador de tickets personalizado para Ado World Tour 2025</p>
+          <div className="text-center text-slate-400 py-4 sm:py-8">
+            <p className="text-xs sm:text-sm">Generador de tickets personalizado para Ado World Tour 2025</p>
             <p className="text-xs mt-2">Desarrollado con tecnología segura y privada</p>
           </div>
         </div>
@@ -701,13 +716,13 @@ export default function AdoTicketGenerator() {
 
       {/* Fullscreen Modal */}
       {isFullscreen && (
-        <div className="fixed inset-0 bg-black bg-opacity-90 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-black bg-opacity-95 z-50 flex items-center justify-center p-2 sm:p-4">
           <div className="relative w-full h-full flex items-center justify-center">
             <Button
               onClick={closeFullscreen}
               variant="outline"
               size="sm"
-              className="absolute top-4 right-4 z-10 bg-slate-800 border-slate-600 text-white hover:bg-slate-700"
+              className="absolute top-2 right-2 sm:top-4 sm:right-4 z-10 bg-slate-800 border-slate-600 text-white hover:bg-slate-700 text-sm"
             >
               <X className="w-4 h-4 mr-2" />
               Cerrar
@@ -716,15 +731,16 @@ export default function AdoTicketGenerator() {
               onClick={downloadTicket}
               variant="outline"
               size="sm"
-              className="absolute top-4 left-4 z-10 bg-slate-800 border-slate-600 text-white hover:bg-slate-700"
+              className="absolute top-2 left-2 sm:top-4 sm:left-4 z-10 bg-slate-800 border-slate-600 text-white hover:bg-slate-700 text-sm"
               disabled={!generatedCanvas}
             >
               <Download className="w-4 h-4 mr-2" />
-              Descargar (1200×400)
+              <span className="hidden sm:inline">Descargar (1200×400)</span>
+              <span className="sm:hidden">Descargar</span>
             </Button>
 
-            <div className="w-full max-w-6xl">
-              <LivePreview />
+            <div className="w-full max-w-6xl mx-auto">
+              <LivePreview className="shadow-2xl" />
             </div>
           </div>
         </div>
