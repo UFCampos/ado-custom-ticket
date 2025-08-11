@@ -131,14 +131,13 @@ export default function AdoTicketGenerator() {
         return
       }
 
-      // Standard ticket dimensions: 8.5" x 3.5" at 300 DPI for print quality
-      // This maintains the aspect ratio while providing print-ready resolution
-      const printWidth = 8.5 * 300 // 2550px
-      const printHeight = 3.5 * 300 // 1050px
+      // Use original template dimensions: 1200x400 pixels
+      const canvasWidth = 1200
+      const canvasHeight = 400
 
-      // Set canvas size for print quality
-      canvas.width = printWidth
-      canvas.height = printHeight
+      // Set canvas size to match template
+      canvas.width = canvasWidth
+      canvas.height = canvasHeight
 
       try {
         // Load template image
@@ -153,24 +152,23 @@ export default function AdoTicketGenerator() {
         // Draw template scaled to fit print dimensions
         ctx.drawImage(templateImg, 0, 0, canvas.width, canvas.height)
 
-        // Set font styles for ticket data - scaled for print resolution
+        // Set font styles for ticket data
         ctx.fillStyle = "#FFFFFF"
         ctx.strokeStyle = "#000000"
-        ctx.lineWidth = 4 // Scaled for higher resolution
-        ctx.font = "bold 34px Arial" // Scaled font size
+        ctx.lineWidth = 2
+        ctx.font = "bold 16px Arial"
         ctx.textAlign = "center"
 
-        // Define field positions and widths scaled for print resolution
-        const scaleFactor = printWidth / 1200 // Scale from original 1200px width
-        const fieldWidth = 70 * scaleFactor
-        const lineHeight = 16 * scaleFactor
-        const startY = 60 * scaleFactor
+        // Define field positions and widths for proper spacing (original coordinates)
+        const fieldWidth = 70 // Maximum width for each field
+        const lineHeight = 16
+        const startY = 60
 
-        // Field positions (scaled for print resolution)
-        const zonaX = 935 * scaleFactor
-        const sectorX = 1010 * scaleFactor
-        const filaX = 1070 * scaleFactor
-        const asientoX = 1140 * scaleFactor
+        // Field positions (original coordinates)
+        const zonaX = 935
+        const sectorX = 1010
+        const filaX = 1070
+        const asientoX = 1140
 
         // Draw each field with wrapping
         const currentY = startY
@@ -197,10 +195,10 @@ export default function AdoTicketGenerator() {
 
         // Draw order number with wrapping (positioned lower)
         if (ticketData.numeroOrden) {
-          ctx.font = "bold 34px Arial" // Scaled font size
-          const orderY = startY + 34 * scaleFactor
-          const orderX = 1100 * scaleFactor
-          const orderWidth = 150 * scaleFactor
+          ctx.font = "bold 16px Arial"
+          const orderY = startY + 34
+          const orderX = 1100 // Centered in the right section
+          const orderWidth = 150 // Wider area for order number
 
           drawWrappedText(ctx, ticketData.numeroOrden, orderX, orderY, orderWidth, lineHeight)
         }
@@ -216,10 +214,10 @@ export default function AdoTicketGenerator() {
               img.src = ticketData.qrImage!
             })
 
-            // Fixed QR size and position (scaled for print resolution)
-            const qrSize = 236 * scaleFactor
-            const qrX = 922 * scaleFactor
-            const qrY = startY + 78 * scaleFactor
+            // Fixed QR size and position (original coordinates)
+            const qrSize = 236
+            const qrX = 922
+            const qrY = startY + 78
 
             // Clear the original QR area with white background
             ctx.fillStyle = "#FFFFFF"
@@ -281,7 +279,7 @@ export default function AdoTicketGenerator() {
     if (!canvas) return
 
     const link = document.createElement("a")
-    link.download = `ticket-ado-${ticketData.numeroOrden || "custom"}-print-ready.png`
+    link.download = `ticket-ado-${ticketData.numeroOrden || "custom"}.png`
     link.href = canvas.toDataURL("image/png", 1.0) // Maximum quality for print
     link.click()
   }, [ticketData.numeroOrden, isFullscreen])
@@ -534,7 +532,7 @@ export default function AdoTicketGenerator() {
                 <CardDescription className="text-slate-400">
                   Así se verá tu ticket personalizado
                   <br />
-                  <span className="text-xs text-slate-500">Dimensiones de impresión: 8.5" × 3.5" (300 DPI)</span>
+                  <span className="text-xs text-slate-500">Dimensiones: 1200 × 400 pixels</span>
                 </CardDescription>
               </CardHeader>
               <CardContent>
