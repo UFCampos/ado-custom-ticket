@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Separator } from "@/components/ui/separator"
-import { Download, Shield, Lock, Eye, Upload, CheckCircle, Maximize2, X } from "lucide-react"
+import { Download, Shield, Lock, Eye, Upload, CheckCircle, Maximize2, X, Printer } from "lucide-react"
 
 interface TicketData {
   zona: string
@@ -20,6 +20,40 @@ interface TicketData {
   numeroOrden: string
   qrImage: string | null
 }
+
+type DPIOption = {
+  value: number
+  label: string
+  description: string
+  width: string
+  height: string
+  recommended?: boolean
+}
+
+const dpiOptions: DPIOption[] = [
+  {
+    value: 72,
+    label: "72 DPI",
+    description: "Pantalla/Web",
+    width: '16.67"',
+    height: '5.56"',
+  },
+  {
+    value: 150,
+    label: "150 DPI",
+    description: "Impresión estándar",
+    width: '8.00"',
+    height: '2.67"',
+    recommended: true,
+  },
+  {
+    value: 300,
+    label: "300 DPI",
+    description: "Alta calidad",
+    width: '4.00"',
+    height: '1.33"',
+  },
+]
 
 export default function AdoTicketGenerator() {
   const [ticketData, setTicketData] = useState<TicketData>({
@@ -34,6 +68,7 @@ export default function AdoTicketGenerator() {
   const [isGenerating, setIsGenerating] = useState(false)
   const [showSecurityInfo, setShowSecurityInfo] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
+  const [selectedDPI, setSelectedDPI] = useState<number>(150)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const fullscreenCanvasRef = useRef<HTMLCanvasElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -278,15 +313,20 @@ export default function AdoTicketGenerator() {
     const canvas = isFullscreen ? fullscreenCanvasRef.current : canvasRef.current
     if (!canvas) return
 
+    const selectedOption = dpiOptions.find((option) => option.value === selectedDPI)
+    const dpiLabel = selectedOption ? selectedOption.label.replace(" ", "") : `${selectedDPI}DPI`
+
     const link = document.createElement("a")
-    link.download = `ticket-ado-${ticketData.numeroOrden || "custom"}.png`
+    link.download = `ticket-ado-${ticketData.numeroOrden || "custom"}-${dpiLabel}.png`
     link.href = canvas.toDataURL("image/png", 1.0) // Maximum quality for print
     link.click()
-  }, [ticketData.numeroOrden, isFullscreen])
+  }, [ticketData.numeroOrden, isFullscreen, selectedDPI])
 
   // Updated validation - QR is now optional
   const isFormValid =
     ticketData.zona && ticketData.sector && ticketData.fila && ticketData.asiento && ticketData.numeroOrden
+
+  const selectedDPIOption = dpiOptions.find((option) => option.value === selectedDPI)
 
   return (
     <>
@@ -492,6 +532,88 @@ export default function AdoTicketGenerator() {
                   </div>
                 </div>
 
+                <Separator className="bg-slate-600" />
+
+                {/* Print Settings */}
+                <div>
+                  <Label className="text-white flex items-center gap-2 mb-3">
+                    <Printer className="w-4 h-4" />
+                    Configuración de Impresión
+                  </Label>
+                  <div className="space-y-3">
+                    {dpiOptions.map((option) => (
+                      <div
+                        key={option.value}
+                        className={`relative p-3 rounded-lg border cursor-pointer transition-all ${
+                          selectedDPI === option.value
+                            ? "border-purple-500 bg-purple-500/10"
+                            : "border-slate-600 bg-slate-700/30 hover:border-slate-500"
+                        }`}
+                        onClick={() => setSelectedDPI(option.value)}
+                      >
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <div
+                              className={`w-4 h-4 rounded-full border-2 ${
+                                selectedDPI === option.value ? "border-purple-500 bg-purple-500" : "border-slate-400"
+                              }`}
+                            >
+                              {selectedDPI === option.value && (
+                                <div className="w-full h-full rounded-full bg-white scale-50"></div>
+                              )}
+                            </div>
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <span className="text-white font-medium">{option.label}</span>
+                                {option.recommended && (
+                                  <Badge
+                                    variant="secondary"
+                                    className="bg-green-500/20 text-green-300 border-green-500/30 text-xs"
+                                  >
+                                    Recomendado
+                                  </Badge>
+                                )}
+                              </div>
+                              <span className="text-slate-400 text-sm">{option.description}</span>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <div className="text-white font-mono text-sm">
+                              {option.width} × {option.height}
+                            </div>
+                            <div className="text-slate-400 text-xs">
+                              {((1200 / option.value) * 2.54).toFixed(1)} × {((400 / option.value) * 2.54).toFixed(1)}{" "}
+                              cm
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="bg-slate-700/30 rounded-lg p-3 mt-4">
+                  <div className="flex items-center gap-2 mb-2">
+                    <div className="w-2 h-2 bg-blue-400 rounded-full"></div>
+                    <span className="text-sm font-medium text-white">Especificaciones del Ticket</span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4 text-xs text-slate-300">
+                    <div>
+                      <span className="text-slate-400">Píxeles:</span> 1200 × 400px
+                    </div>
+                    <div>
+                      <span className="text-slate-400">Aspecto:</span> 3:1
+                    </div>
+                    <div>
+                      <span className="text-slate-400">Impresión:</span> {selectedDPIOption?.width} ×{" "}
+                      {selectedDPIOption?.height}
+                    </div>
+                    <div>
+                      <span className="text-slate-400">Formato:</span> PNG
+                    </div>
+                  </div>
+                </div>
+
                 <div className="flex gap-2">
                   <Button
                     onClick={generateTicket}
@@ -532,7 +654,10 @@ export default function AdoTicketGenerator() {
                 <CardDescription className="text-slate-400">
                   Así se verá tu ticket personalizado
                   <br />
-                  <span className="text-xs text-slate-500">Dimensiones: 1200 × 400 pixels</span>
+                  <span className="text-xs text-slate-500">
+                    Dimensiones: 1200 × 400px | Impresión: {selectedDPIOption?.width} × {selectedDPIOption?.height} (
+                    {selectedDPIOption?.label})
+                  </span>
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -583,7 +708,7 @@ export default function AdoTicketGenerator() {
               className="absolute top-4 left-4 z-10 bg-slate-800 border-slate-600 text-white hover:bg-slate-700"
             >
               <Download className="w-4 h-4 mr-2" />
-              Descargar HD
+              Descargar ({selectedDPIOption?.width} × {selectedDPIOption?.height})
             </Button>
             <canvas
               ref={fullscreenCanvasRef}
